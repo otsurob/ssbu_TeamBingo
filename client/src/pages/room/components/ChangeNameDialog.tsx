@@ -1,24 +1,29 @@
-import { Button, CloseButton, Dialog, Input, Portal } from '@chakra-ui/react';
+import { Button, CloseButton, Dialog, Portal } from '@chakra-ui/react';
 import { useState } from 'react';
 import { useAppToast } from '../../../hooks/useAppToast';
 import { updatePlayerName } from '../../../api/playerAPIs';
 import { useNavigate } from 'react-router-dom';
 import { RenameButton } from '../../../components/CustomButton';
+import NameField from '../../../components/NameField';
+import { MAX_NAME_LENGTH } from '../../../constants/constants';
 
 type ChangeNameDialogProps = {
   name: string;
   room: string;
 };
 
-// { newName, onChangeNameInput, onSubmit }: ChangeNameDialogProps)
-
 const ChangeNameDialog = ({ name, room }: ChangeNameDialogProps) => {
   const [newName, setNewName] = useState<string>('');
+  const isNameTooLong = newName.length > MAX_NAME_LENGTH;
   const { showError } = useAppToast();
   const navigate = useNavigate();
 
   const changeName = async () => {
-    if (newName.length > 20) {
+    if (newName.trim() === '') {
+      showError('名前を入力してください');
+      return;
+    }
+    if (isNameTooLong) {
       showError('名前が長すぎます！');
       return;
     }
@@ -43,8 +48,12 @@ const ChangeNameDialog = ({ name, room }: ChangeNameDialogProps) => {
               <Dialog.Title>プレイヤーネームの変更</Dialog.Title>
             </Dialog.Header>
             <Dialog.Body>
-              新しい名前を入力してください
-              <Input type="text" value={newName} onChange={(e) => setNewName(e.target.value)} />
+              <NameField
+                label="新しい名前を入力してください"
+                value={newName}
+                onChange={(value) => setNewName(value.replace(/[\r\n]/g, ''))}
+                invalid={isNameTooLong}
+              />
             </Dialog.Body>
             <Dialog.Footer>
               <Dialog.ActionTrigger asChild>
