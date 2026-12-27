@@ -250,10 +250,21 @@ func (rc *roomController) CheckRoomPassword(c echo.Context) error {
 	return c.JSON(http.StatusOK, roomPasswordRes)
 }
 
+func parsePlayerID(value string) (uint, error) {
+	id, err := strconv.ParseUint(value, 10, strconv.IntSize)
+	if err != nil || id == 0 {
+		return 0, echo.NewHTTPError(http.StatusBadRequest, "invalid playerId")
+	}
+	return uint(id), nil
+}
+
 func (rc *roomController) GetPlayer(c echo.Context) error {
 	roomName := c.QueryParam("room")
-	name := c.QueryParam("name")
-	playerRes, err := rc.ru.GetPlayer(roomName, name)
+	playerID, err := parsePlayerID(c.QueryParam("playerId"))
+	if err != nil {
+		return err
+	}
+	playerRes, err := rc.ru.GetPlayer(roomName, playerID)
 	if err != nil {
 		return c.JSON(http.StatusInternalServerError, err.Error())
 	}
@@ -291,13 +302,16 @@ func (rc *roomController) CreatePlayer(c echo.Context) error {
 
 func (rc *roomController) UpdatePlayer(c echo.Context) error {
 	roomName := c.QueryParam("room")
-	name := c.QueryParam("name")
+	playerID, err := parsePlayerID(c.QueryParam("playerId"))
+	if err != nil {
+		return err
+	}
 	player := domain.Player{}
 	//リクエストボディの内容をplayerに詰める。{"team":0}ならこれだけがplayerに入り、nameは空
 	if err := c.Bind(&player); err != nil {
 		return c.JSON(http.StatusBadRequest, err.Error())
 	}
-	playerRes, err := rc.ru.UpdatePlayer(player, name, roomName)
+	playerRes, err := rc.ru.UpdatePlayer(player, roomName, playerID)
 	if err != nil {
 		return c.JSON(http.StatusInternalServerError, err.Error())
 	}
@@ -335,10 +349,11 @@ func (rc *roomController) DeletePlayer(c echo.Context) error {
 
 func (rc *roomController) DeleteOnePlayer(c echo.Context) error {
 	roomName := c.QueryParam("room")
-	name := c.QueryParam("name")
-
-	err := rc.ru.DeleteOnePlayer(roomName, name)
+	playerID, err := parsePlayerID(c.QueryParam("playerId"))
 	if err != nil {
+		return err
+	}
+	if err := rc.ru.DeleteOnePlayer(roomName, playerID); err != nil {
 		return c.JSON(http.StatusInternalServerError, err.Error())
 	}
 	return c.NoContent(http.StatusNoContent)

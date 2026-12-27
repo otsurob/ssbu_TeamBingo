@@ -1,6 +1,6 @@
 import { Button, Center, Flex, Spacer } from '@chakra-ui/react';
 import { useMedia } from 'use-media';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import type { Dispatch, SetStateAction } from 'react';
 import type { ResponseBingo, ResponsePlayer } from '../../../types/restAPIResponse';
 import { BingoTable } from './BingoTable';
@@ -36,6 +36,7 @@ const GameBoard = ({
 }: GameBoardProps) => {
   const isWide = useMedia({ minWidth: '1150px' });
   const navigate = useNavigate();
+  const { search, state } = useLocation();
 
   const deleteGame = async () => {
     // if (!window.confirm('ゲームを終了しますか？')) return;
@@ -44,16 +45,12 @@ const GameBoard = ({
     //   await deleteBingos(room);
     // }
     await deleteBingos(room);
-    navigate(`/preGame?name=${name}&room=${room}`);
+    navigate({ pathname: '/preGame', search }, { state });
   };
 
   const exitGame = async () => {
-    // if (!window.confirm('部屋から退出します。よろしいですか？')) return;
-    // if (await isPlayerExisting(room, name)) {
-    //   await leavePlayer(room, name);
-    // }
-    await leavePlayer(room, name);
-    navigate(`/lobby?name=${name}`);
+    if (me) await leavePlayer(room, me.id);
+    navigate('/lobby', { state: { name } });
   };
 
   //TODO: セルの更新関数はこのファイルでいい？BingoTableで定義するとsetBingosを渡す必要がありそう
@@ -99,7 +96,7 @@ const GameBoard = ({
             {team1Players?.map((player) => (
               <Center w="250px" key={player.id} padding="30px">
                 {/* <Text fontSize="3xl">{player.name}</Text> */}
-                <NameBar name={player.name} myName={me?.name} wrapAt={20} />
+                <NameBar name={player.name} isMe={player.id === me?.id} wrapAt={20} />
               </Center>
             ))}
           </Flex>
@@ -134,7 +131,7 @@ const GameBoard = ({
             {team2Players?.map((player) => (
               <Center w="250px" key={player.id} padding="30px">
                 {/* <Text fontSize="3xl">{player.name}</Text> */}
-                <NameBar name={player.name} myName={me?.name} wrapAt={20} />
+                <NameBar name={player.name} isMe={player.id === me?.id} wrapAt={20} />
               </Center>
             ))}
           </Flex>
@@ -156,7 +153,7 @@ const GameBoard = ({
         {team1Players?.map((player) => (
           <Center w="175px" key={player.id} padding="15px">
             {/* <Text fontSize="md">{player.name}</Text> */}
-            <NameBar name={player.name} myName={me?.name} wrapAt={20} />
+            <NameBar name={player.name} isMe={player.id === me?.id} wrapAt={20} />
           </Center>
         ))}
       </Flex>
@@ -198,7 +195,7 @@ const GameBoard = ({
         {team2Players?.map((player) => (
           <Center w="175px" key={player.id} padding="15px">
             {/* <Text fontSize="md">{player.name}</Text> */}
-            <NameBar name={player.name} myName={me?.name} wrapAt={20} />
+            <NameBar name={player.name} isMe={player.id === me?.id} wrapAt={20} />
           </Center>
         ))}
       </Flex>

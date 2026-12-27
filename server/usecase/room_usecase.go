@@ -30,13 +30,13 @@ type IRoomUsecase interface {
 	DeleteRoomPlayerSeparationPair(pairID uint, roomName string) error
 	DeleteRoom(roomName string) error
 	CheckRoomPassword(roomName string, password string) (bool, error)
-	GetPlayer(roomName string, name string) (domain.PlayerResponse, error)
+	GetPlayer(roomName string, playerID uint) (domain.PlayerResponse, error)
 	GetPlayers(room string) ([]domain.PlayerResponse, error)
 	CreatePlayer(player domain.Player, roomName string) (domain.PlayerResponse, error)
-	UpdatePlayer(player domain.Player, name string, roomName string) (domain.PlayerResponse, error)
+	UpdatePlayer(player domain.Player, roomName string, playerID uint) (domain.PlayerResponse, error)
 	DividePlayerTeam(roomName string) ([]domain.PlayerResponse, error)
 	DeletePlayer(room string) error
-	DeleteOnePlayer(room string, name string) error
+	DeleteOnePlayer(room string, playerID uint) error
 }
 
 type roomUsecase struct {
@@ -286,9 +286,9 @@ func (ru *roomUsecase) CheckRoomPassword(roomName string, password string) (bool
 	return false, nil
 }
 
-func (ru *roomUsecase) GetPlayer(roomName string, name string) (domain.PlayerResponse, error) {
+func (ru *roomUsecase) GetPlayer(roomName string, playerID uint) (domain.PlayerResponse, error) {
 	player := domain.Player{}
-	if err := ru.rr.GetPlayer(&player, roomName, name); err != nil {
+	if err := ru.rr.GetPlayerByID(&player, roomName, playerID); err != nil {
 		return domain.PlayerResponse{}, err
 	}
 	resPlayer := domain.PlayerResponse{
@@ -328,7 +328,7 @@ func (ru *roomUsecase) CreatePlayer(player domain.Player, roomName string) (doma
 
 	// 同一ルーム内での名前重複チェック
 	existing := domain.Player{}
-	if err := ru.rr.GetPlayer(&existing, roomName, player.Name); err != nil {
+	if err := ru.rr.GetPlayerByName(&existing, roomName, player.Name); err != nil {
 		return domain.PlayerResponse{}, err
 	}
 	if existing.ID != 0 {
@@ -354,16 +354,16 @@ func (ru *roomUsecase) CreatePlayer(player domain.Player, roomName string) (doma
 	return resPlayer, nil
 }
 
-func (ru *roomUsecase) UpdatePlayer(player domain.Player, name string, roomName string) (domain.PlayerResponse, error) {
+func (ru *roomUsecase) UpdatePlayer(player domain.Player, roomName string, playerID uint) (domain.PlayerResponse, error) {
 	var updatedPlayer domain.Player
 
 	err := ru.tx.DoRoom(func(rr repository.IRoomRepository) error {
 		// まず更新
-		if err := rr.UpdatePlayer(&player, roomName, name); err != nil {
+		if err := rr.UpdatePlayer(&player, roomName, playerID); err != nil {
 			return err
 		}
 		// 更新後の正しい値を取得してイベント用に使う
-		if err := rr.GetPlayer(&updatedPlayer, roomName, name); err != nil {
+		if err := rr.GetPlayerByID(&updatedPlayer, roomName, playerID); err != nil {
 			return err
 		}
 		return nil
@@ -421,7 +421,7 @@ func (ru *roomUsecase) DividePlayerTeam(roomName string) ([]domain.PlayerRespons
 			// Divide はチームだけを更新したいので、Name は空にして team 更新を選択させる
 			updateTarget := v
 			updateTarget.Name = ""
-			if err := rr.UpdatePlayer(&updateTarget, roomName, v.Name); err != nil {
+			if err := rr.UpdatePlayer(&updateTarget, roomName, v.ID); err != nil {
 				return err
 			}
 			playerRes := domain.PlayerResponse{
@@ -460,12 +460,15 @@ func (ru *roomUsecase) DeletePlayer(roomName string) error {
 	return nil
 }
 
-func (ru *roomUsecase) DeleteOnePlayer(roomName string, name string) error {
+func (ru *roomUsecase) DeleteOnePlayer(roomName string, playerID uint) error {
 	var leftPlayer domain.Player
-	if err := ru.rr.GetPlayer(&leftPlayer, roomName, name); err != nil {
+	if err := ru.rr.GetPlayerByID(&leftPlayer, roomName, playerID); err != nil {
 		return err
 	}
-	if err := ru.rr.DeleteOnePlayer(roomName, name); err != nil {
+	if leftPlayer.ID == 0 {
+		return nil
+	}
+	if err := ru.rr.DeleteOnePlayer(roomName, playerID); err != nil {
 		return err
 	}
 	if ru.ep != nil {

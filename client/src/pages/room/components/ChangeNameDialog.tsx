@@ -2,21 +2,19 @@ import { Button, CloseButton, Dialog, Portal } from '@chakra-ui/react';
 import { useState } from 'react';
 import { useAppToast } from '../../../hooks/useAppToast';
 import { updatePlayerName } from '../../../api/playerAPIs';
-import { useNavigate } from 'react-router-dom';
 import { RenameButton } from '../../../components/CustomButton';
 import NameField from '../../../components/NameField';
 import { MAX_NAME_LENGTH } from '../../../constants/constants';
 
 type ChangeNameDialogProps = {
-  name: string;
+  playerId: number;
   room: string;
 };
 
-const ChangeNameDialog = ({ name, room }: ChangeNameDialogProps) => {
+const ChangeNameDialog = ({ playerId, room }: ChangeNameDialogProps) => {
   const [newName, setNewName] = useState<string>('');
   const isNameTooLong = newName.length > MAX_NAME_LENGTH;
   const { showError } = useAppToast();
-  const navigate = useNavigate();
 
   const changeName = async () => {
     if (newName.trim() === '') {
@@ -27,10 +25,7 @@ const ChangeNameDialog = ({ name, room }: ChangeNameDialogProps) => {
       showError('名前が長すぎます！');
       return;
     }
-    if (name && room) {
-      await updatePlayerName(room, name, newName);
-    }
-    navigate(`/preGame?name=${newName}&room=${room}`);
+    await updatePlayerName(room, playerId, newName);
     window.location.reload();
   };
 

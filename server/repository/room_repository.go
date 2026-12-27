@@ -19,12 +19,13 @@ type IRoomRepository interface {
 	CreateRoom(room *domain.Room) error
 	CreateRoomCharacterSettings(settings []domain.RoomCharacterSetting) error
 	DeleteRoom(roomName string) error
-	GetPlayer(plauers *domain.Player, roomName string, name string) error
+	GetPlayerByName(player *domain.Player, roomName string, name string) error
+	GetPlayerByID(player *domain.Player, roomName string, playerID uint) error
 	GetPlayers(players *[]domain.Player, roomName string) error
 	CreatePlayer(player *domain.Player) error
-	UpdatePlayer(player *domain.Player, roomName string, name string) error
+	UpdatePlayer(player *domain.Player, roomName string, playerID uint) error
 	DeletePlayer(roomName string) error
-	DeleteOnePlayer(roomName string, name string) error
+	DeleteOnePlayer(roomName string, playerID uint) error
 	GetRoomCharacterSettings(settings *[]domain.RoomCharacterSetting, roomID uint) error
 	UpdateRoomCharacterSetting(setting *domain.RoomCharacterSetting) error
 	GetRoomPlayerSeparationPairs(pairs *[]domain.RoomPlayerSeparationPair, roomID uint) error
@@ -174,11 +175,16 @@ func (rr *roomRepository) DeleteRoom(roomName string) error {
 	return nil
 }
 
-func (rr *roomRepository) GetPlayer(player *domain.Player, roomName string, name string) error {
+// 入室時の名前重複チェックのため
+func (rr *roomRepository) GetPlayerByName(player *domain.Player, roomName string, name string) error {
 	if err := rr.db.Where("room_name=? AND name=?", roomName, name).Find(player).Error; err != nil {
 		return err
 	}
 	return nil
+}
+
+func (rr *roomRepository) GetPlayerByID(player *domain.Player, roomName string, playerID uint) error {
+	return rr.db.Where("room_name=? AND id=?", roomName, playerID).Find(player).Error
 }
 
 func (rr *roomRepository) GetPlayers(players *[]domain.Player, roomName string) error {
@@ -195,7 +201,7 @@ func (rr *roomRepository) CreatePlayer(player *domain.Player) error {
 	return nil
 }
 
-func (rr *roomRepository) UpdatePlayer(player *domain.Player, roomName string, name string) error {
+func (rr *roomRepository) UpdatePlayer(player *domain.Player, roomName string, playerID uint) error {
 	//mapで非ゼロのフィールドを更新できる。gormの仕様
 	updates := map[string]interface{}{}
 
@@ -208,7 +214,7 @@ func (rr *roomRepository) UpdatePlayer(player *domain.Player, roomName string, n
 		updates["team"] = player.Team
 	}
 
-	result := rr.db.Model(&domain.Player{}).Clauses(clause.Returning{}).Where("room_name=? AND name=?", roomName, name).Updates(updates)
+	result := rr.db.Model(&domain.Player{}).Where("room_name=? AND id=?", roomName, playerID).Updates(updates)
 	if result.Error != nil {
 		return result.Error
 	}
@@ -230,8 +236,8 @@ func (rr *roomRepository) DeletePlayer(roomName string) error {
 	return nil
 }
 
-func (rr *roomRepository) DeleteOnePlayer(roomName string, name string) error {
-	result := rr.db.Where("room_name=? AND name=?", roomName, name).Delete(&domain.Player{})
+func (rr *roomRepository) DeleteOnePlayer(roomName string, playerID uint) error {
+	result := rr.db.Where("room_name=? AND id=?", roomName, playerID).Delete(&domain.Player{})
 	if result.Error != nil {
 		return result.Error
 	}

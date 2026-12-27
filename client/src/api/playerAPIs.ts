@@ -7,31 +7,35 @@ export const fetchPlayers = async (room: string) => {
   return res.data;
 };
 
-export const fetchPlayer = async (room: string, name: string) => {
-  const res = await axios.get<ResponsePlayer>(`${API_URL}/player?name=${name}&room=${room}`);
+export const fetchPlayer = async (room: string, playerId: number) => {
+  const res = await axios.get<ResponsePlayer>(`${API_URL}/player`, { params: { room, playerId } });
   return res.data;
 };
 
 export const joinPlayer = async (room: string, name: string, team: number) => {
-  const res = await axios.post(`${API_URL}/joinPlayer?room=${room}`, {
-    name: name,
-    team: team,
-    room_name: room,
-  });
+  const res = await axios.post<ResponsePlayer>(
+    `${API_URL}/joinPlayer`,
+    { name, team, room_name: room },
+    { params: { room } },
+  );
   return res.data;
 };
 
-export const updatePlayerTeam = async (room: string, name: string, team: number) => {
-  const res = await axios.put(`${API_URL}/updatePlayerTeam?name=${name}&room=${room}`, {
-    team: team,
-  });
+export const updatePlayerTeam = async (room: string, playerId: number, team: number) => {
+  const res = await axios.put(
+    `${API_URL}/updatePlayerTeam`,
+    { team },
+    { params: { room, playerId } },
+  );
   return res.data;
 };
 
-export const updatePlayerName = async (room: string, name: string, newName: string) => {
-  const res = await axios.put(`${API_URL}/updatePlayerTeam?name=${name}&room=${room}`, {
-    name: newName,
-  });
+export const updatePlayerName = async (room: string, playerId: number, newName: string) => {
+  const res = await axios.put(
+    `${API_URL}/updatePlayerTeam`,
+    { name: newName },
+    { params: { room, playerId } },
+  );
   return res.data;
 };
 
@@ -40,7 +44,7 @@ export const dividePlayers = async (room: string) => {
   return res.data as ResponsePlayer[] | unknown;
 };
 
-export const leavePlayer = async (room: string, name: string) => {
-  const res = await axios.delete(`${API_URL}/deleteOnePlayer?room=${room}&name=${name}`);
+export const leavePlayer = async (room: string, playerId: number) => {
+  const res = await axios.delete(`${API_URL}/deleteOnePlayer`, { params: { room, playerId } });
   return res.data;
 };

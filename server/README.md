@@ -38,9 +38,9 @@ GO_ENV=dev go run main.go
 | `DELETE` | `/roomPlayerSeparationPair` | 登録済みの分離ペアを削除 | `room`: ルーム名<br>`id`: 分離ペアID | — | `204` |
 | `DELETE` | `/deleteRoom` | ルームを削除 | `room`: ルーム名 | — | `204` |
 | `GET` | `/roomPassword` | 入力されたルームパスワードが一致するか確認 | `room`: ルーム名<br>`password`: パスワード | — | `200` 真偽値 |
-| `GET` | `/player` | ルーム内の指定プレイヤーを取得 | `room`: ルーム名<br>`name`: プレイヤー名 | — | `200` プレイヤー |
+| `GET` | `/player` | ルーム内の指定プレイヤーを取得 | `room`: ルーム名<br>`playerId`: プレイヤーID | — | `200` プレイヤー、`400` IDが未指定または不正 |
 | `GET` | `/players` | ルーム内のプレイヤー一覧を取得 | `room`: ルーム名 | — | `200` プレイヤー配列 |
-| `POST` | `/joinPlayer` | プレイヤーをルームに参加させる | `room`: ルーム名 | `name`: プレイヤー名<br>`room_name`: ルーム名<br>`team`: チーム（`0`: A、`1`: B、`2`: 観戦者） | `201` 作成したプレイヤー |
+| `POST` | `/joinPlayer` | プレイヤーをルームに参加させる | `room`: ルーム名 | `name`: プレイヤー名<br>`room_name`: ルーム名<br>`team`: チーム（`0`: A、`1`: B、`2`: 観戦者） | `201` 作成したプレイヤー、`409` 同じルームで名前が使用中 |
 | `PUT` | `/updatePlayerTeam` | プレイヤーのチームまたは名前を更新 | `room`: ルーム名<br>`name`: 更新前のプレイヤー名 | `team`: 更新後のチーム、または `name`: 更新後の名前 | `200` 更新後のプレイヤー |
 | `PUT` | `/dividePlayers` | 分離ペアを考慮してプレイヤーを2チームに振り分け | `room`: ルーム名 | — | `200` 振り分け後のプレイヤー配列 |
 | `DELETE` | `/deletePlayer` | ルーム内のプレイヤーをすべて削除 | `room`: ルーム名 | — | `204` |

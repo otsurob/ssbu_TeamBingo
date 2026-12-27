@@ -7,16 +7,16 @@ type SpectatorAreaProps = {
   // room: string,
   // name: string,
   me: ResponsePlayer | undefined;
-  spectatorNames: string[];
+  players: ResponsePlayer[];
 };
 
-const SpectatorArea = ({ me, spectatorNames }: SpectatorAreaProps) => {
+const SpectatorArea = ({ me, players }: SpectatorAreaProps) => {
   const changeTeam = async () => {
     if (!me) return; //観戦者がチーム変更できないように
     if (me.team === 2) return;
     if (!window.confirm('チームを変更しますか？')) return;
     //呼ぶのにmeの値使っていいのかね
-    await updatePlayerTeam(me.room_name, me.name, 2);
+    await updatePlayerTeam(me.room_name, me.id, 2);
   };
 
   return (
@@ -34,8 +34,8 @@ const SpectatorArea = ({ me, spectatorNames }: SpectatorAreaProps) => {
       <Separator />
       <Card.Body backgroundColor="green.200">
         <Stack>
-          {spectatorNames.map((p) => (
-            <NameBar name={p} myName={me?.name} truncateAt={20} key={p} />
+          {players.map((p) => (
+            <NameBar name={p.name} isMe={p.id === me?.id} truncateAt={20} key={p.id} />
           ))}
         </Stack>
       </Card.Body>

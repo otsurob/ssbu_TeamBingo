@@ -1,6 +1,6 @@
 import { Button, CloseButton, Dialog, Input, Portal, Text } from '@chakra-ui/react';
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { createSearchParams, useNavigate } from 'react-router-dom';
 import { createRoom, fetchRoom } from '../../../api/roomAPIs';
 import { joinPlayer } from '../../../api/playerAPIs';
 import { useAppToast } from '../../../hooks/useAppToast';
@@ -27,10 +27,11 @@ const MakeRoomDialog = ({ name }: MakeRoomDialogProps) => {
       return;
     }
     await createRoom(newRoom, newPassword);
-    if (name) {
-      await joinPlayer(newRoom, name, 2);
-    }
-    navigate(`/preGame?name=${name}&room=${newRoom}`);
+    const player = await joinPlayer(newRoom, name, 2);
+    navigate({
+      pathname: '/preGame',
+      search: createSearchParams({ room: newRoom, playerId: String(player.id) }).toString(),
+    });
   };
   return (
     <Dialog.Root placement="center" motionPreset="slide-in-bottom" modal={true}>

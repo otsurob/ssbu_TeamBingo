@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { Box } from '@chakra-ui/react';
 import type { ResponseBingo, ResponsePlayer } from '../../types/restAPIResponse';
 import { fetchBingos } from '../../api/bingoAPIs';
@@ -14,10 +14,13 @@ import { toaster } from '../../components/ui/toaster';
 export default function Game() {
   const [bingos, setBingos] = useState<ResponseBingo[]>([]);
   const [players, setPlayers] = useState<ResponsePlayer[]>([]);
-  const [searchParams] = useSearchParams();
+  const { search, state } = useLocation();
   const [locked, setLocked] = useState(false);
+  const searchParams = new URLSearchParams(search);
   const room = searchParams.get('room');
-  const name = searchParams.get('name');
+  const playerId = searchParams.get('playerId');
+  const me = players.find((player) => String(player.id) === playerId);
+  const name = me?.name ?? (typeof state?.name === 'string' ? state.name : '');
   const navigate = useNavigate();
   const { showToast } = useAppToast();
 
@@ -38,8 +41,6 @@ export default function Game() {
 
     fetchData();
   }, [room]);
-
-  const me = players.find((p) => p.name === name);
 
   const handleWsEvent = useCallback(
     (msg: wsEventType) => {
@@ -66,12 +67,12 @@ export default function Game() {
           duration: Infinity,
           action: {
             label: '準備画面に戻る',
-            onClick: () => navigate(`/preGame?name=${name}&room=${room}`),
+            onClick: () => navigate({ pathname: '/preGame', search }, { state }),
           },
         });
       }
     },
-    [name, navigate, room, showToast],
+    [navigate, search, showToast, state],
   );
 
   useEffect(() => {
@@ -85,12 +86,11 @@ export default function Game() {
     return cleanup;
   }, [handleWsEvent, room]);
 
-  if (!room || !name) {
-    navigate('/');
-    return;
+  if (!room || (!playerId && !name)) {
+    return <Navigate to="/" replace />;
   }
 
-  if (bingos.length === 0 || players.length === 0) {
+  if (bingos.length === 0) {
     return <div>Loading...</div>;
   }
 
@@ -119,7 +119,7 @@ export default function Game() {
       {!bingos[0].id ? (
         <>
           {/* {console.log("no data!")} */}
-          <GameEnded name={name} room={room} />
+          <GameEnded />
         </>
       ) : (
         <GameBoard

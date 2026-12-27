@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import type { ResponsePlayer } from '../../../types/restAPIResponse';
 import { Button, Card, CardBody, Container, Flex, Spacer, Text } from '@chakra-ui/react';
 import { updatePlayerTeam } from '../../../api/playerAPIs';
@@ -6,18 +6,18 @@ import AlertDialog from '../../../components/AlertDialog';
 
 type GameStartedProps = {
   room: string;
-  name: string;
   me: ResponsePlayer | undefined;
 };
 
 //TODO:meがundefined(観戦)の場合のチーム表示の処理が未実装
-const GameStarted = ({ room, name, me }: GameStartedProps) => {
+const GameStarted = ({ room, me }: GameStartedProps) => {
   const navigate = useNavigate();
+  const { search, state } = useLocation();
   const TEAM: string[] = ['A', 'B']; //応急処置
   const handleChangeTeam = async (team: number) => {
     // if (!window.confirm('チームを変更しますか？')) return;
-    if (!room || !name) return;
-    await updatePlayerTeam(room, name, team);
+    if (!me) return;
+    await updatePlayerTeam(room, me.id, team);
   };
 
   return (
@@ -34,7 +34,9 @@ const GameStarted = ({ room, name, me }: GameStartedProps) => {
               <Text>あなたはチーム {TEAM[me?.team ?? 0]} です</Text>
             </>
           )}
-          <Button onClick={() => navigate(`/game?name=${name}&room=${room}`)}>ゲーム画面へ</Button>
+          <Button onClick={() => navigate({ pathname: '/game', search }, { state })}>
+            ゲーム画面へ
+          </Button>
           <Text textStyle="md">チームを指定して参加</Text>
           <Flex flexWrap="wrap" flexDirection="row">
             <AlertDialog
@@ -43,7 +45,11 @@ const GameStarted = ({ room, name, me }: GameStartedProps) => {
               confirmColor="green"
               confirmLabel="変更"
               onConfirm={() => handleChangeTeam(0)}
-              trigger={<Button backgroundColor="red.500">チーム：A</Button>}
+              trigger={
+                <Button backgroundColor="red.500" disabled={!me}>
+                  チーム：A
+                </Button>
+              }
             />
             <Spacer />
             <AlertDialog
@@ -52,7 +58,11 @@ const GameStarted = ({ room, name, me }: GameStartedProps) => {
               confirmColor="green"
               confirmLabel="変更"
               onConfirm={() => handleChangeTeam(1)}
-              trigger={<Button backgroundColor="blue.500">チーム：B</Button>}
+              trigger={
+                <Button backgroundColor="blue.500" disabled={!me}>
+                  チーム：B
+                </Button>
+              }
             />
           </Flex>
         </CardBody>
