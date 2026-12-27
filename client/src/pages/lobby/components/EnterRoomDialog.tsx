@@ -1,10 +1,11 @@
 import { Button, CloseButton, Dialog, Input, Portal } from '@chakra-ui/react';
+import { isAxiosError } from 'axios';
 import { useState } from 'react';
 import type { ResponseRoom } from '../../../types/restAPIResponse';
-import { isPlayerExisting, isRoomExisting } from '../../../services/existing';
+import { isRoomExisting } from '../../../services/existing';
 import { checkRoomPassword } from '../../../api/roomAPIs';
 import { joinPlayer } from '../../../api/playerAPIs';
-import { useNavigate } from 'react-router-dom';
+import { createSearchParams, useNavigate } from 'react-router-dom';
 import { testRoomWebSocketConnection } from '../../../hooks/websocket';
 import { useAppToast } from '../../../hooks/useAppToast';
 
@@ -26,15 +27,6 @@ const EnterRoomDialog = ({ name, room }: EnterRoomDialogProps) => {
     const isValidPasswordRes = await checkRoomPassword(enterRoomName, password);
     console.log(isValidPasswordRes, password, enterRoomName);
     if (isValidPasswordRes) {
-      //同じ名前のチェック
-      if (await isPlayerExisting(enterRoomName, name)) {
-        showError('同じ名前のプレイヤーが部屋に存在します！');
-        return;
-      }
-      //joinplayer
-      if (name) {
-        await joinPlayer(enterRoomName, name, 2);
-      }
       try {
         await testRoomWebSocketConnection(enterRoomName);
       } catch (e) {
@@ -42,11 +34,24 @@ const EnterRoomDialog = ({ name, room }: EnterRoomDialogProps) => {
         console.log(e);
         return;
       }
-      navigate(`/preGame?name=${name}&room=${room.room_name}`);
+      try {
+        const player = await joinPlayer(enterRoomName, name, 2);
+        navigate({
+          pathname: '/preGame',
+          search: createSearchParams({
+            room: enterRoomName,
+            playerId: String(player.id),
+          }).toString(),
+        });
+      } catch (error) {
+        if (isAxiosError(error) && error.response?.status === 409) {
+          showError('同じ名前のプレイヤーが部屋に存在します！');
+        } else {
+          showError('入室に失敗しました');
+        }
+      }
     } else {
       showError('パスワードが間違っています');
-      // navigate(`/lobby?name=${name}`);
-      // window.location.reload();
     }
   };
   return (

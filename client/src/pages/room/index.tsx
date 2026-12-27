@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ResponseBingo, ResponsePlayer } from '../../types/restAPIResponse';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { Box, Container, Spinner, Stack } from '@chakra-ui/react';
 import TeamArea from './components/TeamArea';
 import { fetchBingos } from '../../api/bingoAPIs';
@@ -17,9 +17,12 @@ const PreGame = () => {
   const [bingos, setBingos] = useState<ResponseBingo[]>([]);
   const [players, setPlayers] = useState<ResponsePlayer[]>([]);
 
-  const [searchParams] = useSearchParams();
-  const name = searchParams.get('name');
+  const { search, state } = useLocation();
+  const searchParams = new URLSearchParams(search);
   const room = searchParams.get('room');
+  const playerId = searchParams.get('playerId');
+  const me = players.find((player) => String(player.id) === playerId);
+  const name = me?.name ?? (typeof state?.name === 'string' ? state.name : '');
   const navigate = useNavigate();
   const startedRef = useRef(false);
   const timerRef = useRef<number | null>(null);
@@ -46,6 +49,7 @@ const PreGame = () => {
             p.id === data.id
               ? {
                   ...p,
+                  name: data.name,
                   team: data.new_team,
                 }
               : p,
@@ -70,19 +74,17 @@ const PreGame = () => {
           duration: 3000,
         });
         timerRef.current = window.setTimeout(() => {
-          navigate(`/game?name=${name}&room=${room}`, {
-            replace: true,
-          });
+          navigate({ pathname: '/game', search }, { replace: true, state });
         }, 3000);
       } else if (msg.type === 'player_joined') {
         const data = msg.data;
         setPlayers((prev) => [...prev, data]);
       } else if (msg.type === 'player_left') {
         const data = msg.data;
-        setPlayers((prev) => prev.filter((p) => p.name !== data.name));
+        setPlayers((prev) => prev.filter((p) => p.id !== data.id));
       }
     },
-    [name, navigate, room, showToast],
+    [navigate, search, showToast, state],
   );
 
   useEffect(() => {
@@ -98,28 +100,16 @@ const PreGame = () => {
 
   // console.log("bingos!", bingos);
 
-  if (!room || !name) {
-    navigate('/');
-    return <></>;
+  if (!room || (!playerId && !name)) {
+    return <Navigate to="/" replace />;
   }
-
-  const me = players.find((p) => p.name === name);
-  // チームごとの名前一覧だけの変数を用意
-  const teamAPlayerNames = players.filter((p) => p.team === 0).map((p) => p.name);
-  const teamBPlayerNames = players.filter((p) => p.team === 1).map((p) => p.name);
-  const spectatorNames = players.filter((p) => p.team === 2).map((p) => p.name);
-
-  //meがundefinedのエラー回避のための応急処置
-  // if (!me) {
-  //   return <>Loading...</>;
-  // }
 
   if (bingos.length === 0) {
     return <Spinner size="lg" />;
   }
 
   if (bingos[0].cell_reses && bingos[1].cell_reses) {
-    return <GameStarted room={room} name={name} me={me} />;
+    return <GameStarted room={room} me={me} />;
   }
 
   return (
@@ -146,14 +136,14 @@ const PreGame = () => {
             />
           ) : (
             <RoomCard
-              name={name}
+              room={room}
               players={players}
               onToggleRoomSetting={() => setIsRoomSetting((prev) => !prev)}
             />
           )}
-          <TeamArea teamNum={0} playerNames={teamAPlayerNames} me={me} />
-          <TeamArea teamNum={1} playerNames={teamBPlayerNames} me={me} />
-          <SpectatorArea spectatorNames={spectatorNames} me={me} />
+          <TeamArea teamNum={0} players={players.filter((p) => p.team === 0)} me={me} />
+          <TeamArea teamNum={1} players={players.filter((p) => p.team === 1)} me={me} />
+          <SpectatorArea players={players.filter((p) => p.team === 2)} me={me} />
         </Stack>
       </Container>
     </>

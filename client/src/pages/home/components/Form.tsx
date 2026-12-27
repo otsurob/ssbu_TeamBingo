@@ -18,7 +18,7 @@ const Form = () => {
       showError('名前が長すぎます！');
       return;
     }
-    navigate(`lobby?name=${name}`);
+    navigate('/lobby', { state: { name } });
   };
   return (
     <Container pt={20} centerContent minH="100vh">

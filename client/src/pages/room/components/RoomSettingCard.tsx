@@ -26,16 +26,16 @@ const RoomSettingCard = ({
   const navigate = useNavigate();
   const handleDeleteRoom = async () => {
     await deleteRoom(room);
-    navigate(`/lobby?name=${name}`);
+    navigate('/lobby', { state: { name } });
     return;
   };
-  const handleDeletePlayer = async (player: string) => {
-    await leavePlayer(room, player);
+  const handleDeletePlayer = async (playerId: number) => {
+    await leavePlayer(room, playerId);
     return;
   };
   const handleExitRoom = async () => {
-    await leavePlayer(room, name);
-    navigate(`/lobby?name=${name}`);
+    if (me) await leavePlayer(room, me.id);
+    navigate('/lobby', { state: { name } });
     return;
   };
   return (
@@ -56,14 +56,14 @@ const RoomSettingCard = ({
               gap={2}
               key={p.id}
             >
-              <NameBar name={p.name} myName={me?.name} truncateAt={20} />
+              <NameBar name={p.name} isMe={p.id === me?.id} truncateAt={20} />
               <AlertDialog
                 trigger={<DeleteButton />}
                 title="プレイヤーを削除しますか？"
                 message={`${p.name} さんを部屋から削除します。`}
                 confirmLabel="削除"
                 cancelLabel="キャンセル"
-                onConfirm={() => handleDeletePlayer(p.name)}
+                onConfirm={() => handleDeletePlayer(p.id)}
               />
             </Container>
           ))}
@@ -79,7 +79,7 @@ const RoomSettingCard = ({
             cancelLabel="キャンセル"
             onConfirm={handleExitRoom}
           />
-          <ChangeNameDialog name={name} room={room} />
+          {me && <ChangeNameDialog playerId={me.id} room={room} />}
           <AlertDialog
             trigger={<DeleteButton />}
             title="部屋を削除しますか？"

@@ -1,17 +1,15 @@
 import { Button } from '@chakra-ui/react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 
-type GameEndedProps = {
-  name: string;
-  room: string;
-};
-
-const GameEnded = ({ name, room }: GameEndedProps) => {
+const GameEnded = () => {
   const navigate = useNavigate();
+  const { search, state } = useLocation();
   return (
     <>
       ゲームは終了されています！
-      <Button onClick={() => navigate(`/preGame?name=${name}&room=${room}`)}>準備画面に戻る</Button>
+      <Button onClick={() => navigate({ pathname: '/preGame', search }, { state })}>
+        準備画面に戻る
+      </Button>
     </>
   );
 };

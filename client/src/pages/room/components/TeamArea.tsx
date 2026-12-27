@@ -5,11 +5,11 @@ import { updatePlayerTeam } from '../../../api/playerAPIs';
 
 type TeamAreaProps = {
   teamNum: number;
-  playerNames: string[];
+  players: ResponsePlayer[];
   me: ResponsePlayer | undefined;
 };
 
-const TeamArea = ({ teamNum, playerNames, me }: TeamAreaProps) => {
+const TeamArea = ({ teamNum, players, me }: TeamAreaProps) => {
   const team = teamNum === 0 ? 'A' : 'B';
   const color = teamNum === 0 ? 'red' : 'blue';
   const teamColor = color + '.500';
@@ -20,7 +20,7 @@ const TeamArea = ({ teamNum, playerNames, me }: TeamAreaProps) => {
     if (me.team === teamNum) return;
     if (!window.confirm('チームを変更しますか？')) return;
     //呼ぶのにmeの値使っていいのかね
-    await updatePlayerTeam(me.room_name, me.name, teamNum);
+    await updatePlayerTeam(me.room_name, me.id, teamNum);
   };
 
   return (
@@ -38,8 +38,8 @@ const TeamArea = ({ teamNum, playerNames, me }: TeamAreaProps) => {
       <Separator />
       <Card.Body backgroundColor={playerColor} gap={3}>
         <Stack>
-          {playerNames.map((p) => (
-            <NameBar name={p} myName={me?.name} truncateAt={20} key={p} />
+          {players.map((p) => (
+            <NameBar name={p.name} isMe={p.id === me?.id} truncateAt={20} key={p.id} />
           ))}
         </Stack>
       </Card.Body>

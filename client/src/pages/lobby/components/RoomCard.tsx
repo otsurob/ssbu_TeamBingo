@@ -1,7 +1,7 @@
 import { Button, Card, CardFooter, CardHeader } from '@chakra-ui/react';
 import type { ResponseRoom } from '../../../types/restAPIResponse';
 import EnterRoomDialog from './EnterRoomDialog';
-import { useNavigate } from 'react-router-dom';
+import { createSearchParams, useNavigate } from 'react-router-dom';
 
 type RoomCardProps = {
   name: string;
@@ -18,7 +18,15 @@ const RoomCard = ({ name, room }: RoomCardProps) => {
         <EnterRoomDialog name={name} room={room} />
         <Button
           colorPalette="cyan"
-          onClick={() => navigate(`/preGame?name=${name}&room=${room.room_name}`)}
+          onClick={() =>
+            navigate(
+              {
+                pathname: '/preGame',
+                search: createSearchParams({ room: room.room_name }).toString(),
+              },
+              { state: { name } },
+            )
+          }
         >
           観戦
         </Button>

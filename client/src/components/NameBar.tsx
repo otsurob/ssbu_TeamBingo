@@ -3,12 +3,12 @@ import { useMedia } from 'use-media';
 
 type NameBarProps = {
   name: string;
-  myName?: string | undefined;
+  isMe?: boolean;
   wrapAt?: number;
   truncateAt?: number;
 };
 
-const NameBar = ({ name, myName, wrapAt, truncateAt }: NameBarProps) => {
+const NameBar = ({ name, isMe, wrapAt, truncateAt }: NameBarProps) => {
   const isWide = useMedia({ minWidth: '1150px' });
   const characters = Array.from(name);
   const displayName =
@@ -25,7 +25,7 @@ const NameBar = ({ name, myName, wrapAt, truncateAt }: NameBarProps) => {
 
   return (
     <Container
-      backgroundColor={name === myName ? 'yellow.100' : 'gray.200'}
+      backgroundColor={isMe ? 'yellow.100' : 'gray.200'}
       borderRadius="2xl"
       px={3}
       py={2}
